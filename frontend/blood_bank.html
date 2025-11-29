@@ -1,0 +1,742 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>LifeStream Blood Bank Admin</title>
+    
+    <!-- Tailwind CSS for Styling -->
+    <script src="https://cdn.tailwindcss.com"></script>
+    
+    <!-- Lucide Icons -->
+    <script src="https://unpkg.com/lucide@latest"></script>
+
+    <!-- Custom Styles for Animations -->
+    <style>
+        @import url('https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700&display=swap');
+        
+        body {
+            font-family: 'Inter', sans-serif;
+        }
+
+        .fade-in {
+            animation: fadeIn 0.3s ease-in-out;
+        }
+
+        @keyframes fadeIn {
+            from { opacity: 0; transform: translateY(10px); }
+            to { opacity: 1; transform: translateY(0); }
+        }
+
+        .toast {
+            transition: all 0.5s ease;
+            transform: translateX(100%);
+            opacity: 0;
+        }
+
+        .toast.show {
+            transform: translateX(0);
+            opacity: 1;
+        }
+
+        /* Modal Transitions */
+        .modal {
+            opacity: 0;
+            visibility: hidden;
+            transition: all 0.3s ease-in-out;
+        }
+        .modal.active {
+            opacity: 1;
+            visibility: visible;
+        }
+        .modal-content {
+            transform: scale(0.95);
+            transition: transform 0.3s ease-in-out;
+        }
+        .modal.active .modal-content {
+            transform: scale(1);
+        }
+    </style>
+</head>
+<body class="bg-slate-50 text-slate-800 min-h-screen relative">
+
+    <!-- Navbar -->
+    <nav class="bg-red-700 text-white shadow-lg sticky top-0 z-40">
+        <div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
+            <div class="flex items-center justify-between h-16">
+                <div class="flex items-center space-x-3">
+                    <div class="bg-white p-1.5 rounded-full text-red-600">
+                        <i data-lucide="heart" class="h-6 w-6 fill-current"></i>
+                    </div>
+                    <span class="font-bold text-xl tracking-tight">LifeLink</span>
+                </div>
+                <div>
+                    <span class="text-xs bg-red-800 px-3 py-1 rounded-full border border-red-600">
+                        Admin Logged In
+                    </span>
+                </div>
+            </div>
+        </div>
+    </nav>
+
+    <!-- Main Content -->
+    <main class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-8 z-0">
+        
+        <!-- Tabs Navigation -->
+        <div class="grid grid-cols-1 md:grid-cols-3 gap-4 mb-8">
+            <button onclick="switchTab('requests')" id="tab-requests" class="tab-btn flex items-center justify-center p-4 rounded-xl transition-all duration-200 border-2 bg-white border-red-500 shadow-md text-red-700">
+                <i data-lucide="activity" class="mr-2 h-5 w-5"></i>
+                <div class="flex flex-col items-start">
+                    <span class="font-bold">Patient Requests</span>
+                    <span class="text-xs opacity-75">Manage blood needs</span>
+                </div>
+            </button>
+
+            <button onclick="switchTab('details')" id="tab-details" class="tab-btn flex items-center justify-center p-4 rounded-xl transition-all duration-200 border-2 bg-white border-transparent text-slate-500 hover:bg-slate-100">
+                <i data-lucide="building-2" class="mr-2 h-5 w-5"></i>
+                <div class="flex flex-col items-start">
+                    <span class="font-bold">Bank Details</span>
+                    <span class="text-xs opacity-75">Location & Info</span>
+                </div>
+            </button>
+
+            <button onclick="switchTab('donors')" id="tab-donors" class="tab-btn flex items-center justify-center p-4 rounded-xl transition-all duration-200 border-2 bg-white border-transparent text-slate-500 hover:bg-slate-100">
+                <i data-lucide="user" class="mr-2 h-5 w-5"></i>
+                <div class="flex flex-col items-start">
+                    <span class="font-bold">Donor Approvals</span>
+                    <span class="text-xs opacity-75">Verify volunteers</span>
+                </div>
+            </button>
+        </div>
+
+        <!-- Dynamic Content Container -->
+        <div id="content-area" class="fade-in">
+            <!-- Content injects here via JS -->
+        </div>
+
+    </main>
+
+    <!-- Footer -->
+    <footer class="bg-slate-800 text-slate-400 py-6 mt-12 text-center text-sm">
+        <p>&copy; 2024 LifeStream Blood Bank Management System. All rights reserved.</p>
+        <p class="mt-1">Authorized Personnel Only</p>
+    </footer>
+
+    <!-- Medical Report Modal -->
+    <div id="medical-modal" class="modal fixed inset-0 z-50 flex items-center justify-center bg-black bg-opacity-50 backdrop-blur-sm">
+        <div class="modal-content bg-white w-full max-w-lg mx-4 rounded-2xl shadow-2xl overflow-hidden">
+            <div id="modal-header" class="bg-blue-600 p-6 flex justify-between items-center text-white transition-colors">
+                <h3 class="text-xl font-bold flex items-center">
+                    <i data-lucide="file-text" class="mr-2 h-6 w-6"></i> Medical Report
+                </h3>
+                <button onclick="closeModal()" class="hover:bg-white/20 p-1 rounded-full transition-colors">
+                    <i data-lucide="x" class="h-6 w-6"></i>
+                </button>
+            </div>
+            <div class="p-6" id="modal-body">
+                <!-- Modal content injected by JS -->
+            </div>
+            <div class="bg-slate-50 p-4 flex justify-end">
+                <button onclick="closeModal()" class="px-4 py-2 bg-slate-200 text-slate-700 rounded-lg hover:bg-slate-300 font-medium transition-colors">
+                    Close Report
+                </button>
+            </div>
+        </div>
+    </div>
+
+    <!-- Toast Notification -->
+    <div id="toast" class="toast fixed bottom-4 right-4 px-6 py-3 rounded-lg shadow-xl text-white z-50 flex items-center bg-green-600">
+        <i id="toast-icon" data-lucide="check-circle" class="mr-2 h-5 w-5"></i>
+        <span id="toast-message">Operation successful</span>
+    </div>
+
+    <!-- JavaScript Logic -->
+    <script>
+        // --- Mock Data ---
+        let bloodRequests = [
+            { 
+                id: 1, 
+                patientName: "Sarah Jenkins", 
+                bloodGroup: "O-", 
+                units: 2, 
+                hospital: "City General", 
+                urgency: "High", 
+                contact: "555-0123", 
+                status: "pending",
+                diagnosis: "Severe Anemia",
+                history: "Chronic Kidney Disease Stage 3",
+                reportDetails: "Patient showing hemoglobin levels of 6.8 g/dL. Immediate transfusion required to stabilize condition before dialysis."
+            },
+            { 
+                id: 2, 
+                patientName: "Michael Chen", 
+                bloodGroup: "A+", 
+                units: 1, 
+                hospital: "St. Mary's", 
+                urgency: "Medium", 
+                contact: "555-0198", 
+                status: "pending",
+                diagnosis: "Dengue Fever",
+                history: "No significant prior history.",
+                reportDetails: "Platelet count dropped to 45,000. Prophylactic transfusion recommended if count drops below 20,000 or bleeding occurs."
+            },
+            { 
+                id: 3, 
+                patientName: "David Ross", 
+                bloodGroup: "AB+", 
+                units: 3, 
+                hospital: "Trauma Center", 
+                urgency: "Critical", 
+                contact: "555-0222", 
+                status: "pending",
+                diagnosis: "Traumatic Hemorrhage",
+                history: "MVA (Motor Vehicle Accident)",
+                reportDetails: "Massive blood loss due to multiple fractures and internal bleeding. Emergency surgery scheduled. Type and cross-match complete."
+            },
+            { 
+                id: 4, 
+                patientName: "Emily White", 
+                bloodGroup: "B-", 
+                units: 1, 
+                hospital: "Children's Health", 
+                urgency: "Medium", 
+                contact: "555-0341", 
+                status: "pending",
+                diagnosis: "Thalassemia Minor",
+                history: "Diagnosed at birth.",
+                reportDetails: "Routine transfusion support. Patient fatigue reported. Iron chelation therapy ongoing."
+            },
+        ];
+
+        let donorRequests = [
+            { 
+                id: 1, 
+                donorName: "John Doe", 
+                bloodGroup: "O+", 
+                age: 28, 
+                lastDonation: "6 months ago", 
+                weight: "75kg", 
+                status: "pending",
+                healthStatus: "Healthy",
+                history: "None",
+                reportDetails: "Hemoglobin: 14.5 g/dL. BP: 120/80. No history of infectious diseases (HIV, Hep B/C negative). Fit to donate."
+            },
+            { 
+                id: 2, 
+                donorName: "Alice Smith", 
+                bloodGroup: "A-", 
+                age: 34, 
+                lastDonation: "Never", 
+                weight: "62kg", 
+                status: "pending",
+                healthStatus: "Borderline Anemia",
+                history: "Mild iron deficiency treated in 2022.",
+                reportDetails: "Hemoglobin: 12.1 g/dL (Lower threshold). BP: 110/70. Recommended deferral for 2 weeks and iron supplement intake."
+            },
+            { 
+                id: 3, 
+                donorName: "Robert Johnson", 
+                bloodGroup: "AB-", 
+                age: 45, 
+                lastDonation: "2 months ago", 
+                weight: "80kg", 
+                status: "pending",
+                healthStatus: "Cleared with Observation",
+                history: "Controlled Hypertension.",
+                reportDetails: "Hemoglobin: 15.2 g/dL. BP: 135/85 (Stable on medication). Medication list reviewed and approved by Medical Officer."
+            },
+        ];
+
+        const bankDetails = {
+            name: "RedCross Central Blood Bank",
+            id: "BB-NY-402",
+            type: "Government Authorized",
+            address: "124 Life Saver Avenue, Medical District",
+            city: "New York, NY 10001",
+            phone: "+1 (555) 123-4567",
+            emergencyLine: "+1 (555) 911-HELP",
+            email: "admin@centralbloodbank.org",
+            hours: "Mon-Sat: 8:00 AM - 8:00 PM",
+            license: "LIC-2023-XA99"
+        };
+
+        // --- State Management ---
+        let activeTab = 'requests';
+
+        // --- Initialization ---
+        document.addEventListener('DOMContentLoaded', () => {
+            renderContent();
+            lucide.createIcons();
+        });
+
+        // --- Navigation Logic ---
+        function switchTab(tabName) {
+            activeTab = tabName;
+            
+            // Update Tab UI
+            document.querySelectorAll('.tab-btn').forEach(btn => {
+                btn.className = "tab-btn flex items-center justify-center p-4 rounded-xl transition-all duration-200 border-2 bg-white border-transparent text-slate-500 hover:bg-slate-100 cursor-pointer";
+            });
+            
+            const activeBtn = document.getElementById(`tab-${tabName}`);
+            activeBtn.className = "tab-btn flex items-center justify-center p-4 rounded-xl transition-all duration-200 border-2 bg-white border-red-500 shadow-md text-red-700 cursor-default";
+
+            // Render Content
+            const contentArea = document.getElementById('content-area');
+            contentArea.classList.remove('fade-in');
+            void contentArea.offsetWidth; // trigger reflow
+            contentArea.classList.add('fade-in');
+            
+            renderContent();
+        }
+
+        // --- Rendering Logic ---
+        function renderContent() {
+            const container = document.getElementById('content-area');
+            container.innerHTML = '';
+
+            if (activeTab === 'requests') {
+                renderBloodRequests(container);
+            } else if (activeTab === 'details') {
+                renderBankDetails(container);
+            } else if (activeTab === 'donors') {
+                renderDonorRequests(container);
+            }
+            
+            // Re-initialize icons after DOM injection
+            lucide.createIcons();
+        }
+
+        // --- Section 1: Blood Requests Render ---
+        function renderBloodRequests(container) {
+            const pending = bloodRequests.filter(r => r.status === 'pending');
+            const history = bloodRequests.filter(r => r.status !== 'pending');
+
+            let html = `
+                <div class="space-y-6">
+                    <div class="flex justify-between items-center mb-4">
+                        <h2 class="text-2xl font-bold text-slate-800">Incoming Patient Requests</h2>
+                        <span class="text-sm text-slate-500">Review urgency and medical reports</span>
+                    </div>
+                    <div class="grid gap-6 md:grid-cols-2">
+            `;
+
+            if (pending.length === 0) {
+                html += `<div class="col-span-full py-12 text-center text-slate-400 bg-white rounded-xl border border-dashed border-slate-300">No pending requests at the moment.</div>`;
+            }
+
+            pending.forEach(req => {
+                // Determine styling based on urgency
+                const urgencyColor = req.urgency === 'Critical' ? 'border-red-500' : 
+                                     req.urgency === 'High' ? 'border-orange-500' : 'border-blue-400';
+                
+                const urgencyBadge = req.urgency === 'Critical' ? 'bg-red-100 text-red-800 animate-pulse' : 
+                                     req.urgency === 'High' ? 'bg-orange-100 text-orange-800' : 'bg-blue-100 text-blue-800';
+
+                html += `
+                    <div class="bg-white rounded-xl shadow-lg hover:shadow-xl transition-all duration-300 overflow-hidden border-t-4 ${urgencyColor}">
+                        <div class="p-6">
+                            <div class="flex justify-between items-start mb-4">
+                                <div>
+                                    <h3 class="font-bold text-xl text-slate-900">${req.patientName}</h3>
+                                    <div class="flex items-center text-sm text-slate-500 mt-1">
+                                        <i data-lucide="building-2" class="h-4 w-4 mr-1 text-slate-400"></i> ${req.hospital}
+                                    </div>
+                                </div>
+                                <div class="text-right">
+                                    <div class="inline-flex items-center justify-center p-2 bg-slate-100 rounded-lg">
+                                        <i data-lucide="droplet" class="h-6 w-6 text-red-600 fill-current mr-2"></i>
+                                        <span class="text-2xl font-black text-slate-800">${req.bloodGroup}</span>
+                                    </div>
+                                    <div class="text-xs font-bold text-slate-500 mt-1 uppercase tracking-wide">${req.units} Unit(s)</div>
+                                </div>
+                            </div>
+
+                            <!-- Info Row -->
+                            <div class="flex flex-wrap items-center gap-3 mb-5">
+                                <span class="px-3 py-1 rounded-full text-xs font-bold border ${urgencyBadge}">${req.urgency} Urgency</span>
+                                <div class="flex items-center text-sm text-slate-600 bg-slate-50 px-3 py-1 rounded-full border border-slate-100">
+                                    <i data-lucide="phone" class="h-3 w-3 mr-2"></i> ${req.contact}
+                                </div>
+                            </div>
+                            
+                            <!-- Diagnosis Preview -->
+                            <div class="mb-5 p-3 bg-blue-50 rounded-lg border border-blue-100 flex items-start">
+                                <i data-lucide="stethoscope" class="h-5 w-5 text-blue-600 mr-2 mt-0.5"></i>
+                                <div>
+                                    <span class="text-xs font-bold text-blue-600 uppercase">Diagnosis</span>
+                                    <p class="text-sm font-medium text-slate-800">${req.diagnosis}</p>
+                                </div>
+                            </div>
+
+                            <!-- Action Buttons -->
+                            <div class="grid grid-cols-1 gap-3">
+                                <button onclick="openMedicalReport(${req.id}, 'patient')" class="w-full flex items-center justify-center px-4 py-2.5 bg-blue-600 hover:bg-blue-700 text-white rounded-lg font-medium transition-colors shadow-md">
+                                    <i data-lucide="file-text" class="h-4 w-4 mr-2"></i> View Medical Report
+                                </button>
+                                <div class="grid grid-cols-2 gap-3 mt-1">
+                                    <button onclick="handleBloodAction(${req.id}, false)" class="flex items-center justify-center px-4 py-2.5 bg-rose-600 hover:bg-rose-700 text-white rounded-lg font-medium transition-colors shadow-md">
+                                        <i data-lucide="x-circle" class="h-4 w-4 mr-2"></i> Not Available
+                                    </button>
+                                    <button onclick="handleBloodAction(${req.id}, true)" class="flex items-center justify-center px-4 py-2.5 bg-emerald-600 hover:bg-emerald-700 text-white rounded-lg font-medium transition-colors shadow-md">
+                                        <i data-lucide="check-circle" class="h-4 w-4 mr-2"></i> Mark Available
+                                    </button>
+                                </div>
+                            </div>
+                        </div>
+                    </div>
+                `;
+            });
+
+            html += `</div>`; // Close grid
+
+            // History Table
+            if (history.length > 0) {
+                html += `
+                    <div class="mt-12 pt-8 border-t border-slate-200">
+                        <h3 class="text-lg font-semibold text-slate-500 mb-4">Processed History</h3>
+                        <div class="bg-white rounded-lg shadow-sm border border-slate-100 overflow-hidden">
+                            <table class="min-w-full divide-y divide-slate-200">
+                                <thead class="bg-slate-50">
+                                    <tr>
+                                        <th class="px-6 py-3 text-left text-xs font-medium text-slate-500 uppercase">Patient</th>
+                                        <th class="px-6 py-3 text-left text-xs font-medium text-slate-500 uppercase">Group</th>
+                                        <th class="px-6 py-3 text-left text-xs font-medium text-slate-500 uppercase">Diagnosis</th>
+                                        <th class="px-6 py-3 text-left text-xs font-medium text-slate-500 uppercase">Status</th>
+                                    </tr>
+                                </thead>
+                                <tbody class="bg-white divide-y divide-slate-200">
+                                    ${history.map(req => `
+                                        <tr>
+                                            <td class="px-6 py-4 whitespace-nowrap text-sm font-medium text-slate-900">${req.patientName}</td>
+                                            <td class="px-6 py-4 whitespace-nowrap text-sm text-slate-500">${req.bloodGroup}</td>
+                                            <td class="px-6 py-4 whitespace-nowrap text-sm text-slate-500">${req.diagnosis}</td>
+                                            <td class="px-6 py-4 whitespace-nowrap">
+                                                <span class="px-2 inline-flex text-xs leading-5 font-semibold rounded-full ${req.status === 'fulfilled' ? 'bg-green-100 text-green-800' : 'bg-red-100 text-red-800'}">
+                                                    ${req.status === 'fulfilled' ? 'Fulfilled' : 'Denied'}
+                                                </span>
+                                            </td>
+                                        </tr>
+                                    `).join('')}
+                                </tbody>
+                            </table>
+                        </div>
+                    </div>
+                `;
+            }
+
+            html += `</div>`;
+            container.innerHTML = html;
+        }
+
+        // --- Section 2: Bank Details Render ---
+        function renderBankDetails(container) {
+            container.innerHTML = `
+                <div class="bg-white rounded-2xl shadow-sm border border-slate-200 overflow-hidden">
+                    <div class="bg-slate-800 text-white p-8">
+                        <div class="flex items-center">
+                            <div class="bg-white/10 p-3 rounded-lg mr-4">
+                                <i data-lucide="building-2" class="h-8 w-8 text-red-400"></i>
+                            </div>
+                            <div>
+                                <h1 class="text-3xl font-bold">${bankDetails.name}</h1>
+                                <p class="text-slate-300 mt-1">${bankDetails.type} • ID: ${bankDetails.id}</p>
+                            </div>
+                        </div>
+                    </div>
+                    <div class="p-8">
+                        <div class="grid md:grid-cols-2 gap-10">
+                            <div>
+                                <h3 class="text-lg font-bold text-slate-900 mb-4 flex items-center border-b pb-2">
+                                    <i data-lucide="map-pin" class="h-5 w-5 mr-2 text-red-600"></i> Location & Hours
+                                </h3>
+                                <div class="space-y-4">
+                                    <div class="flex items-start">
+                                        <div class="min-w-[24px] mt-1"><i data-lucide="map-pin" class="h-5 w-5 text-slate-400"></i></div>
+                                        <div class="ml-2">
+                                            <p class="text-slate-700 font-medium">${bankDetails.address}</p>
+                                            <p class="text-slate-500">${bankDetails.city}</p>
+                                        </div>
+                                    </div>
+                                    <div class="flex items-start">
+                                        <div class="min-w-[24px] mt-1"><i data-lucide="clock" class="h-5 w-5 text-slate-400"></i></div>
+                                        <div class="ml-2">
+                                            <p class="text-slate-700 font-medium">Operating Hours</p>
+                                            <p class="text-slate-500">${bankDetails.hours}</p>
+                                        </div>
+                                    </div>
+                                </div>
+                            </div>
+                            <div>
+                                <h3 class="text-lg font-bold text-slate-900 mb-4 flex items-center border-b pb-2">
+                                    <i data-lucide="phone" class="h-5 w-5 mr-2 text-red-600"></i> Contact Information
+                                </h3>
+                                <div class="space-y-4">
+                                    <div class="flex items-center p-3 bg-red-50 rounded-lg border border-red-100">
+                                        <i data-lucide="alert-circle" class="h-5 w-5 text-red-600 mr-3"></i>
+                                        <div>
+                                            <p class="text-xs text-red-600 font-bold uppercase">Emergency Line</p>
+                                            <p class="text-red-900 font-bold text-lg">${bankDetails.emergencyLine}</p>
+                                        </div>
+                                    </div>
+                                    <div class="flex items-center">
+                                        <i data-lucide="phone" class="h-5 w-5 text-slate-400 mr-3"></i>
+                                        <span class="text-slate-700">${bankDetails.phone}</span>
+                                    </div>
+                                    <div class="flex items-center">
+                                        <i data-lucide="mail" class="h-5 w-5 text-slate-400 mr-3"></i>
+                                        <span class="text-slate-700">${bankDetails.email}</span>
+                                    </div>
+                                </div>
+                            </div>
+                        </div>
+                    </div>
+                `;
+        }
+
+        // --- Section 3: Donor Requests Render ---
+        function renderDonorRequests(container) {
+            const pending = donorRequests.filter(d => d.status === 'pending');
+            const approved = donorRequests.filter(d => d.status === 'approved');
+
+            let html = `
+                <div class="space-y-6">
+                    <div class="flex justify-between items-center mb-4">
+                        <h2 class="text-2xl font-bold text-slate-800">Donor Applications</h2>
+                        <span class="text-sm text-slate-500">Screening & Approval</span>
+                    </div>
+                    <div class="grid gap-6 md:grid-cols-2">
+            `;
+
+            if (pending.length === 0) {
+                html += `<div class="col-span-full py-12 text-center text-slate-500">No new donor applications pending review.</div>`;
+            }
+
+            pending.forEach(donor => {
+                // Visual badge for health status
+                const healthStyle = donor.healthStatus === 'Healthy' ? 'text-teal-700 bg-teal-50 border-teal-200' : 'text-amber-700 bg-amber-50 border-amber-200';
+
+                html += `
+                    <div class="bg-white rounded-xl shadow-md border border-slate-200 overflow-hidden hover:shadow-xl transition-all duration-300 flex flex-col">
+                        <!-- Card Header -->
+                        <div class="p-5 border-b border-slate-100 bg-gradient-to-r from-teal-50 to-white flex justify-between items-center">
+                            <div class="flex items-center">
+                                <div class="h-12 w-12 rounded-full bg-white border-2 border-teal-100 flex items-center justify-center text-teal-700 font-black text-lg shadow-sm mr-3">
+                                    ${donor.bloodGroup}
+                                </div>
+                                <div>
+                                    <h3 class="font-bold text-lg text-slate-900">${donor.donorName}</h3>
+                                    <span class="text-xs font-semibold px-2 py-0.5 rounded-full ${healthStyle} border">
+                                        ${donor.healthStatus}
+                                    </span>
+                                </div>
+                            </div>
+                            <div class="text-right">
+                                <span class="text-xs text-slate-400 font-medium uppercase tracking-wider">Donor ID</span>
+                                <p class="text-sm font-mono text-slate-600">#D-${1000 + donor.id}</p>
+                            </div>
+                        </div>
+
+                        <!-- Card Body -->
+                        <div class="p-5 flex-grow">
+                            <div class="grid grid-cols-3 gap-2 mb-4 text-center">
+                                <div class="bg-slate-50 p-2 rounded-lg">
+                                    <p class="text-xs text-slate-400 uppercase font-bold">Age</p>
+                                    <p class="font-semibold text-slate-700">${donor.age}</p>
+                                </div>
+                                <div class="bg-slate-50 p-2 rounded-lg">
+                                    <p class="text-xs text-slate-400 uppercase font-bold">Weight</p>
+                                    <p class="font-semibold text-slate-700">${donor.weight}</p>
+                                </div>
+                                <div class="bg-slate-50 p-2 rounded-lg">
+                                    <p class="text-xs text-slate-400 uppercase font-bold">Last</p>
+                                    <p class="font-semibold text-slate-700 text-xs mt-1">${donor.lastDonation}</p>
+                                </div>
+                            </div>
+
+                            <button onclick="openMedicalReport(${donor.id}, 'donor')" class="w-full flex items-center justify-center px-4 py-2 bg-slate-100 text-slate-600 hover:bg-slate-200 hover:text-slate-900 rounded-lg font-medium transition-colors mb-4 group">
+                                <i data-lucide="file-activity" class="h-4 w-4 mr-2 text-slate-400 group-hover:text-teal-600 transition-colors"></i> 
+                                View Screening Report
+                            </button>
+
+                            <div class="grid grid-cols-2 gap-3">
+                                <button onclick="handleDonorAction(${donor.id}, false)" class="px-4 py-2 text-sm font-bold text-rose-600 bg-white border border-rose-200 rounded-lg hover:bg-rose-50 transition-colors">
+                                    Decline
+                                </button>
+                                <button onclick="handleDonorAction(${donor.id}, true)" class="px-4 py-2 text-sm font-bold text-white bg-teal-600 rounded-lg hover:bg-teal-700 shadow-md transition-colors flex items-center justify-center">
+                                    <i data-lucide="check" class="h-4 w-4 mr-1"></i> Approve
+                                </button>
+                            </div>
+                        </div>
+                    </div>
+                `;
+            });
+
+            html += `</div>`; // Close Grid
+
+            // Approved List styling remains simple but clean
+            if (approved.length > 0) {
+                html += `
+                    <div class="mt-10">
+                        <h3 class="text-lg font-bold text-slate-700 mb-4 flex items-center">
+                            <i data-lucide="calendar-check" class="h-5 w-5 mr-2 text-teal-600"></i> Scheduled Donors
+                        </h3>
+                        <div class="grid gap-4 md:grid-cols-3">
+                            ${approved.map(donor => `
+                                <div class="bg-white border border-teal-100 shadow-sm p-4 rounded-lg flex items-center hover:border-teal-300 transition-colors">
+                                    <div class="h-10 w-10 rounded-full bg-teal-100 text-teal-800 flex items-center justify-center font-bold mr-3">
+                                        ${donor.bloodGroup}
+                                    </div>
+                                    <div>
+                                        <p class="font-bold text-slate-800">${donor.donorName}</p>
+                                        <p class="text-xs text-teal-600 font-medium">Approved & Notified</p>
+                                    </div>
+                                </div>
+                            `).join('')}
+                        </div>
+                    </div>
+                `;
+            }
+
+            html += `</div>`;
+            container.innerHTML = html;
+        }
+
+        // --- Action Handlers ---
+        
+        function handleBloodAction(id, isAvailable) {
+            const index = bloodRequests.findIndex(r => r.id === id);
+            if (index !== -1) {
+                bloodRequests[index].status = isAvailable ? 'fulfilled' : 'denied';
+                renderContent(); // Re-render to update UI
+                showNotification(
+                    isAvailable ? "Stock reserved successfully." : "Request marked as unavailable.",
+                    isAvailable ? "success" : "error"
+                );
+            }
+        }
+
+        function handleDonorAction(id, isApproved) {
+            const index = donorRequests.findIndex(r => r.id === id);
+            if (index !== -1) {
+                donorRequests[index].status = isApproved ? 'approved' : 'rejected';
+                renderContent();
+                showNotification(
+                    isApproved ? "Donor approved for donation." : "Donor request rejected.",
+                    isApproved ? "success" : "error"
+                );
+            }
+        }
+
+        // --- Medical Modal Logic ---
+        
+        function openMedicalReport(id, type) {
+            let person;
+            let headerColor, accentColor, iconColor;
+
+            if (type === 'patient') {
+                person = bloodRequests.find(r => r.id === id);
+                headerColor = 'bg-blue-600';
+                accentColor = 'bg-red-50 border-red-100 text-red-900';
+                iconColor = 'text-red-600';
+            } else {
+                person = donorRequests.find(r => r.id === id);
+                headerColor = 'bg-teal-600';
+                accentColor = 'bg-teal-50 border-teal-100 text-teal-900';
+                iconColor = 'text-teal-600';
+            }
+
+            if (!person) return;
+
+            // Update Modal Header Color
+            const modalHeader = document.getElementById('modal-header');
+            modalHeader.className = `${headerColor} p-6 flex justify-between items-center text-white transition-colors`;
+
+            // Data Mapping
+            const name = person.patientName || person.donorName;
+            const diagnosisLabel = type === 'patient' ? 'Primary Diagnosis' : 'Health Screening Status';
+            const diagnosisValue = person.diagnosis || person.healthStatus;
+            
+            const modalBody = document.getElementById('modal-body');
+            modalBody.innerHTML = `
+                <div class="space-y-4">
+                    <div class="flex justify-between items-end border-b pb-2">
+                        <div>
+                            <p class="text-sm text-slate-500 uppercase font-bold">${type === 'patient' ? 'Patient' : 'Donor'} Name</p>
+                            <p class="text-2xl font-bold text-slate-900">${name}</p>
+                        </div>
+                        <div class="text-right">
+                             <p class="text-sm text-slate-500 uppercase font-bold">Blood Group</p>
+                             <p class="text-2xl font-black ${iconColor}">${person.bloodGroup}</p>
+                        </div>
+                    </div>
+
+                    <div class="${accentColor} p-4 rounded-lg border">
+                         <p class="text-xs font-bold uppercase mb-1 opacity-75">${diagnosisLabel}</p>
+                         <p class="text-lg font-bold">${diagnosisValue}</p>
+                    </div>
+
+                    <div>
+                        <p class="text-sm text-slate-500 uppercase font-bold mb-1">Medical History</p>
+                        <p class="text-slate-800 bg-slate-50 p-3 rounded-lg border border-slate-200">${person.history}</p>
+                    </div>
+
+                    <div>
+                        <p class="text-sm text-slate-500 uppercase font-bold mb-1">Detailed Report & Vitals</p>
+                        <p class="text-slate-700 leading-relaxed">${person.reportDetails}</p>
+                    </div>
+                    
+                    <div class="flex items-center text-sm text-slate-500 pt-2">
+                        <i data-lucide="shield-alert" class="h-4 w-4 mr-1 text-orange-500"></i>
+                        <span>Confidential Medical Record - Authorized Access Only</span>
+                    </div>
+                </div>
+            `;
+
+            const modal = document.getElementById('medical-modal');
+            modal.classList.add('active');
+            lucide.createIcons();
+        }
+
+        function closeModal() {
+            const modal = document.getElementById('medical-modal');
+            modal.classList.remove('active');
+        }
+
+        // Close modal when clicking outside
+        document.getElementById('medical-modal').addEventListener('click', function(e) {
+            if (e.target === this) {
+                closeModal();
+            }
+        });
+
+        // --- Notification System ---
+        function showNotification(message, type) {
+            const toast = document.getElementById('toast');
+            const toastMsg = document.getElementById('toast-message');
+            const toastIcon = document.getElementById('toast-icon');
+
+            // Set content
+            toastMsg.textContent = message;
+            
+            // Set Color
+            if (type === 'success') {
+                toast.className = "toast fixed bottom-4 right-4 px-6 py-3 rounded-lg shadow-xl text-white z-50 flex items-center bg-green-600 show";
+                toastIcon.setAttribute('data-lucide', 'check-circle');
+            } else {
+                toast.className = "toast fixed bottom-4 right-4 px-6 py-3 rounded-lg shadow-xl text-white z-50 flex items-center bg-red-600 show";
+                toastIcon.setAttribute('data-lucide', 'alert-circle');
+            }
+            
+            // Re-render icon
+            lucide.createIcons();
+
+            // Hide after 3 seconds
+            setTimeout(() => {
+                toast.classList.remove('show');
+            }, 3000);
+        }
+
+    </script>
+</body>
+</html>

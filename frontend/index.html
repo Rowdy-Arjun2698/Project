@@ -1,0 +1,192 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0"/>
+  <title>Healthcare Portal</title>
+  <script src="https://cdn.tailwindcss.com"></script>
+</head>
+<body class="bg-gray-100 min-h-screen flex items-center justify-center">
+  <div class="bg-white p-8 rounded-lg shadow-lg w-full max-w-lg">
+    <h1 class="text-2xl font-bold text-center mb-6">Healthcare Portal</h1>
+
+    <!-- Toggle Buttons -->
+    <div class="flex justify-center mb-6">
+      <button id="signupBtn" onclick="showSignup()" class="px-4 py-2 bg-blue-500 text-white rounded-l">Signup</button>
+      <button id="loginBtn" onclick="showLogin()" class="px-4 py-2 bg-gray-300 rounded-r">Login</button>
+    </div>
+
+    <!-- SIGNUP SECTION -->
+    <div id="signupSection">
+      <label class="block mb-2 font-semibold">Select Role</label>
+      <select id="roleSelect" class="w-full p-2 border rounded mb-6">
+        <option value="">-- Select --</option>
+        <option value="user">User</option>
+        <option value="clinic">Clinic</option>
+        <option value="bloodbank">Blood Bank</option>
+      </select>
+
+      <!-- USER FORM -->
+      <form id="userForm" class="hidden">
+        <h2 class="text-xl font-semibold mb-4">User Signup</h2>
+        <input id="userEmail" type="email" placeholder="Email" class="input-box">
+        <input id="userPassword" type="password" placeholder="Password" class="input-box">
+        <input id="userPhone" type="text" placeholder="Phone Number" class="input-box">
+        <input id="userAddress" type="text" placeholder="Address" class="input-box">
+        <input id="userBlood" type="text" placeholder="Blood Group" class="input-box">
+        <button type="button" onclick="signupUser()" class="btn">Sign Up</button>
+      </form>
+
+      <!-- CLINIC FORM -->
+      <form id="clinicForm" class="hidden">
+        <h2 class="text-xl font-semibold mb-4">Clinic Signup</h2>
+        <input id="clinicName" type="text" placeholder="Clinic Name" class="input-box">
+        <input id="doctorName" type="text" placeholder="Doctor Name" class="input-box">
+        <input id="clinicEmail" type="email" placeholder="Email" class="input-box">
+        <input id="clinicPassword" type="password" placeholder="Password" class="input-box">
+        <input id="clinicSpecialization" type="text" placeholder="Specialization" class="input-box">
+        <input id="clinicAddress" type="text" placeholder="Address" class="input-box">
+        <input id="clinicLocation" type="text" placeholder="Google Map Location" class="input-box">
+        <button type="button" onclick="signupClinic()" class="btn">Sign Up</button>
+      </form>
+
+      <!-- BLOOD BANK FORM -->
+      <form id="bloodForm" class="hidden">
+        <h2 class="text-xl font-semibold mb-4">Blood Bank Signup</h2>
+        <input id="orgName" type="text" placeholder="Organization Name" class="input-box">
+        <input id="regNumber" type="text" placeholder="Registration Number" class="input-box">
+        <input id="bloodEmail" type="email" placeholder="Email" class="input-box">
+        <input id="bloodPassword" type="password" placeholder="Password" class="input-box">
+        <input id="bloodPhone" type="text" placeholder="Phone Number" class="input-box">
+        <input id="bloodLocation" type="text" placeholder="Google Map Location" class="input-box">
+        <button type="button" onclick="signupBloodBank()" class="btn">Sign Up</button>
+      </form>
+    </div>
+
+    <!-- LOGIN SECTION -->
+    <div id="loginSection" class="hidden">
+      <h2 class="text-xl font-semibold mb-4">Login</h2>
+      <input id="loginEmail" type="email" placeholder="Email" class="input-box">
+      <input id="loginPassword" type="password" placeholder="Password" class="input-box">
+      <button type="button" onclick="loginUser()" class="btn">Login</button>
+      <p class="text-blue-600 mt-3 cursor-pointer" onclick="forgotPassword()">Forgot Password?</p>
+    </div>
+  </div>
+
+  <style>
+    .input-box { width:100%; padding:10px; border:1px solid #ccc; border-radius:6px; margin-bottom:10px; }
+    .btn { width:100%; padding:12px; background:#2563eb; color:white; border-radius:6px; font-size:16px; margin-top:10px; }
+  </style>
+
+  <!-- FIREBASE AUTH -->
+  <script type="module">
+    import { initializeApp } from "https://www.gstatic.com/firebasejs/10.13.0/firebase-app.js";
+    import { getAuth, createUserWithEmailAndPassword, signInWithEmailAndPassword, sendPasswordResetEmail } from "https://www.gstatic.com/firebasejs/10.13.0/firebase-auth.js";
+
+    const firebaseConfig = {
+      apiKey: "AIzaSyBBmIjZB-9iBGOHD6p8sn5PoP44ik77G3s",
+      authDomain: "main-1352a.firebaseapp.com",
+      projectId: "main-1352a",
+      storageBucket: "main-1352a.firebasestorage.app",
+      messagingSenderId: "554801317890",
+      appId: "1:554801317890:web:c24d26e7fea1c883b03f1b",
+    };
+
+    const app = initializeApp(firebaseConfig);
+    const auth = getAuth(app);
+
+    // UI toggle
+    window.showSignup = function () {
+      document.getElementById("signupSection").classList.remove("hidden");
+      document.getElementById("loginSection").classList.add("hidden");
+      signupBtn.classList.add("bg-blue-500", "text-white");
+      loginBtn.classList.remove("bg-blue-500", "text-white");
+      loginBtn.classList.add("bg-gray-300");
+    }
+    window.showLogin = function () {
+      document.getElementById("signupSection").classList.add("hidden");
+      document.getElementById("loginSection").classList.remove("hidden");
+      loginBtn.classList.add("bg-blue-500", "text-white");
+      signupBtn.classList.remove("bg-blue-500", "text-white");
+      signupBtn.classList.add("bg-gray-300");
+    }
+
+    const roleSelect = document.getElementById("roleSelect");
+    roleSelect.addEventListener("change", () => {
+      document.getElementById("userForm").classList.add("hidden");
+      document.getElementById("clinicForm").classList.add("hidden");
+      document.getElementById("bloodForm").classList.add("hidden");
+      if (roleSelect.value === "user") document.getElementById("userForm").classList.remove("hidden");
+      if (roleSelect.value === "clinic") document.getElementById("clinicForm").classList.remove("hidden");
+      if (roleSelect.value === "bloodbank") document.getElementById("bloodForm").classList.remove("hidden");
+    });
+
+    const BACKEND_URL = "http://localhost:3000";
+
+    // -------------------------
+    // Signup functions (unchanged)
+    // -------------------------
+    window.signupUser = function () {
+      createUserWithEmailAndPassword(auth, userEmail.value, userPassword.value)
+      .then(async (userCred) => {
+        const uid = userCred.user.uid;
+        const payload = { role: "user", uid, formData: { email: userEmail.value, phone: userPhone.value, address: userAddress.value, bloodGroup: userBlood.value } };
+        const res = await fetch(`${BACKEND_URL}/api/auth/save-data`, { method: "POST", headers: {"Content-Type":"application/json"}, body: JSON.stringify(payload) });
+        const data = await res.json();
+        alert(data.message || "User saved");
+      })
+      .catch(err => alert(err.message));
+    }
+
+    window.signupClinic = function () {
+      createUserWithEmailAndPassword(auth, clinicEmail.value, clinicPassword.value)
+      .then(async (userCred) => {
+        const uid = userCred.user.uid;
+        const payload = { role: "clinic", uid, formData: { clinicName: clinicName.value, doctorName: doctorName.value, email: clinicEmail.value, specialization: clinicSpecialization.value, address: clinicAddress.value, googleLocation: clinicLocation.value } };
+        const res = await fetch(`${BACKEND_URL}/api/auth/save-data`, { method: "POST", headers: {"Content-Type":"application/json"}, body: JSON.stringify(payload) });
+        const data = await res.json();
+        alert(data.message || "Clinic saved");
+      })
+      .catch(err => alert(err.message));
+    }
+
+    window.signupBloodBank = function () {
+      createUserWithEmailAndPassword(auth, bloodEmail.value, bloodPassword.value)
+      .then(async (userCred) => {
+        const uid = userCred.user.uid;
+        const payload = { role: "bloodbank", uid, formData: { organizationName: orgName.value, registrationNumber: regNumber.value, email: bloodEmail.value, phone: bloodPhone.value, googleLocation: bloodLocation.value } };
+        const res = await fetch(`${BACKEND_URL}/api/auth/save-data`, { method: "POST", headers: {"Content-Type":"application/json"}, body: JSON.stringify(payload) });
+        const data = await res.json();
+        alert(data.message || "Blood bank saved");
+      })
+      .catch(err => alert(err.message));
+    }
+
+    // -------------------------
+    // Login with GET request
+    // -------------------------
+   window.loginUser = async function () {
+  try {
+    // Firebase login
+    const userCred = await signInWithEmailAndPassword(auth, loginEmail.value, loginPassword.value);
+    const uid = userCred.user.uid;
+
+    // Redirect browser to backend login route
+    // Backend will find UID in MongoDB and send the correct dashboard HTML
+    window.location.href = `${BACKEND_URL}/api/auth/login?uid=${uid}`;
+    
+  } catch (err) {
+    alert(err.message);
+  }
+}
+
+    // forgot password
+    window.forgotPassword = function () {
+      if (!loginEmail.value) return alert("Enter your email first!");
+      sendPasswordResetEmail(auth, loginEmail.value)
+      .then(() => alert("Reset link sent to your email"))
+      .catch(err => alert(err.message));
+    }
+  </script>
+</body>
+</html>
